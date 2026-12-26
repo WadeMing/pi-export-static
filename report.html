@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>MicrooStep · 利润报表</title>
+<link rel="stylesheet" href="./assets/order-v3.css"><link rel="stylesheet" href="./assets/report-v1.css"><script type="module" src="./assets/report-v1.js"></script></head>
+<body>
+<nav role="tablist"><button id="tabReport" role="tab" aria-selected="true" aria-controls="report">利润报表 Lợi nhuận</button><button id="tabCost" role="tab" aria-selected="false" aria-controls="cost">成本设置 Giá vốn</button></nav>
+<p id="mode" role="status">正在连接飞书…</p>
+<main id="report" role="tabpanel" hidden>
+  <section>
+    <div class="grid first">
+      <label>期间 Kỳ<select id="period"><option value="month">本月</option><option value="last">上月</option><option value="three">近 3 个月</option><option value="year">今年</option><option value="all">全部</option><option value="custom">自己选日期</option></select></label>
+      <label>算哪些订单<select id="scope"><option value="approved">已审核通过的</option><option value="pending">加上待审核的</option><option value="done">只算已完成的</option></select></label>
+      <label id="fromBox" hidden>从<input id="from" type="date"></label>
+      <label id="toBox" hidden>到<input id="to" type="date"></label>
+    </div>
+    <p id="range" class="hint"></p>
+  </section>
+  <section>
+    <div class="cards">
+      <div><span>销售额 Doanh thu</span><b id="sRevenue">0</b></div>
+      <div><span>成本 Giá vốn</span><b id="sCost">0</b></div>
+      <div><span>毛利 Lợi nhuận</span><b id="sProfit">0</b></div>
+      <div><span>毛利率</span><b id="sRate">—</b></div>
+    </div>
+    <p id="count" class="hint"></p>
+    <div id="warn" class="warn" hidden><p id="warnText"></p><button id="toCost">去设置成本</button></div>
+  </section>
+  <section>
+    <div id="views" class="chips four" role="group" aria-label="报表"><button type="button" data-v="month" aria-pressed="true">按月</button><button type="button" data-v="product" aria-pressed="false">按商品</button><button type="button" data-v="customer" aria-pressed="false">按客户</button><button type="button" data-v="sales" aria-pressed="false">按业务员</button></div>
+    <p class="legend"><span>名称</span><span>销售额 / 毛利 · 毛利率</span></p>
+    <div id="rows"></div>
+  </section>
+  <div class="bar"><p id="reportStatus" class="status" role="status"></p><button id="reload" class="plain">刷新数据</button><button id="export">导出表格</button></div>
+</main>
+<main id="cost" role="tabpanel" hidden>
+  <section>
+    <p class="note">成本变了，就在对应商品填<b>新的成本价</b>和<b>生效日期</b>再保存。生效日期之前的订单，仍按原来的成本算。</p>
+    <input id="costFind" placeholder="搜索型号或名称" autocomplete="off">
+  </section>
+  <div id="costList"></div>
+  <div class="bar"><p id="costStatus" class="status" role="status"></p></div>
+</main>
+<div id="ask" class="overlay" role="dialog" aria-modal="true" aria-labelledby="askTitle" hidden><div class="panel small"><h2 id="askTitle"></h2><p id="askText"></p><div class="row end"><button id="askNo">返回修改</button><button id="askYes" class="blue">确定</button></div></div></div>
+</body></html>
