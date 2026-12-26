@@ -8,12 +8,11 @@
 <p id="mode" role="status">正在连接飞书…</p>
 <main id="report" role="tabpanel" hidden>
   <section>
-    <div class="grid first">
-      <label>期间 Kỳ<select id="period"><option value="month">本月</option><option value="last">上月</option><option value="three">近 3 个月</option><option value="year">今年</option><option value="all">全部</option><option value="custom">自己选日期</option></select></label>
-      <label>算哪些订单<select id="scope"><option value="approved">已审核通过的</option><option value="pending">加上待审核的</option><option value="done">只算已完成的</option></select></label>
-      <label id="fromBox" hidden>从<input id="from" type="date"></label>
-      <label id="toBox" hidden>到<input id="to" type="date"></label>
-    </div>
+    <p class="field">期间 Kỳ</p>
+    <div id="period" class="chips three" role="group" aria-label="期间"><button type="button" data-p="month" aria-pressed="true">本月</button><button type="button" data-p="last" aria-pressed="false">上月</button><button type="button" data-p="three" aria-pressed="false">近 3 个月</button><button type="button" data-p="year" aria-pressed="false">今年</button><button type="button" data-p="all" aria-pressed="false">全部</button><button type="button" data-p="custom" aria-pressed="false">自己选</button></div>
+    <div id="customBox" class="grid first" hidden><label>从<input id="from" type="date"></label><label>到<input id="to" type="date"></label></div>
+    <p class="field">算哪些订单</p>
+    <div id="scope" class="chips three" role="group" aria-label="算哪些订单"><button type="button" data-s="approved" aria-pressed="true">已审核的</button><button type="button" data-s="pending" aria-pressed="false">含待审核</button><button type="button" data-s="done" aria-pressed="false">只算已完成</button></div>
     <p id="range" class="hint"></p>
   </section>
   <section>

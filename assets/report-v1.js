@@ -70,7 +70,7 @@ class Data {
 }
 
 /* ---- shared state ---- */
-let data = null, busy = false, view = "month", result = null, span = { from: "", to: "9999-12-31" };
+let data = null, busy = false, view = "month", period = "month", scope = "approved", result = null, span = { from: "", to: "9999-12-31" };
 function ask(title, body, yes = "确定", no = "返回修改") {
   return new Promise((done) => {
     const back = document.activeElement;
@@ -94,8 +94,8 @@ function locked() {
 const shift = (d, months) => { const [y, m] = d.split("-").map(Number), t = y * 12 + (m - 1) + months; return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, "0")}`; };
 const monthEnd = (ym) => { const [y, m] = ym.split("-").map(Number); return `${ym}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0")}`; };
 function range() {
-  const t = today(), ym = t.slice(0, 7), p = $("period").value;
-  $("fromBox").hidden = $("toBox").hidden = p !== "custom";
+  const t = today(), ym = t.slice(0, 7), p = period;
+  $("customBox").hidden = p !== "custom";
   if (p === "month") return { from: ym + "-01", to: monthEnd(ym) };
   if (p === "last") return { from: shift(t, -1) + "-01", to: monthEnd(shift(t, -1)) };
   if (p === "three") return { from: shift(t, -2) + "-01", to: monthEnd(ym) };
@@ -126,18 +126,24 @@ function row(g, v, top, sum = false) {
   }
   return r;
 }
+const SCOPE = { approved: "只算已审核通过的订单（待收款、待发货、已发货、完成）", pending: "已审核通过的，加上待审核的订单", done: "只算已完成的订单" };
+function press() {
+  for (const b of $("views").children) b.setAttribute("aria-pressed", String(b.dataset.v === view));
+  for (const b of $("period").children) b.setAttribute("aria-pressed", String(b.dataset.p === period));
+  for (const b of $("scope").children) b.setAttribute("aria-pressed", String(b.dataset.s === scope));
+}
 function draw() {
   if (!data) return;
-  say("reportStatus");
+  say("reportStatus"); press();
   try { span = range(); } catch (e) { say("reportStatus", e.message, "bad"); return; }
-  result = build(data, { ...span, statuses: COUNTED[$("scope").value] });
+  result = build(data, { ...span, statuses: COUNTED[scope] });
   const t = result.total;
-  $("range").textContent = (span.from ? `${span.from} 至 ${span.to}` : "所有日期") + " · 按销售日期算 · 销售额已扣折扣，不含运费和税";
+  $("range").textContent = (span.from ? `${span.from} 至 ${span.to}` : "所有日期") + " · " + SCOPE[scope] + " · 按销售日期算，销售额已扣折扣，不含运费和税";
   signed("sRevenue", t.revenue); signed("sCost", t.cost); signed("sProfit", t.profit); $("sRate").textContent = pct(t.profit, t.costed);
   $("count").textContent = `共 ${t.orders} 张订单 · 商品 ${fmt(t.qty)} 件` + (t.debt > 0 ? ` · 欠款 ${fmt(t.debt)}` : "");
   $("warn").hidden = !result.noCost.length;
   if (result.noCost.length) $("warnText").textContent = `有 ${result.noCost.length} 个商品在卖出当天还没有成本：${result.noCost.map((m) => m.sku).join("、")}。它们的销售额 ${fmt(result.noCost.reduce((n, m) => n + m.revenue, 0))} 没有算进成本和毛利。`;
-  for (const b of $("views").children) b.setAttribute("aria-pressed", String(b.dataset.v === view));
+  press();
   const list = result[view], v = VIEW[view], top = Math.max(0, ...list.map((g) => g.revenue));
   $("rows").replaceChildren(...(list.length ? [...list.map((g) => row(g, v, top)), row(t, v, top, true)] : [el("p", { className: "empty", textContent: "这段期间没有符合的订单。" })]));
   $("export").disabled = !list.length || busy;
@@ -161,7 +167,7 @@ function drawCost() {
     const price = el("input", { inputMode: "numeric", placeholder: "新成本价", autocomplete: "off", ariaLabel: p.sku + " 新成本价" }), date = el("input", { type: "date", value: t, ariaLabel: p.sku + " 生效日期" });
     const save = el("button", { className: "blue", textContent: "保存" });
     save.onclick = () => run("costStatus", () => saveCost(p, price.value, date.value));
-    price.onkeydown = (e) => { if (e.key === "Enter") save.click(); };
+    price.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); save.click(); } };
     return el("div", { className: "c" },
       el("div", { className: "top" }, el("b", {}, p.sku, p.on ? null : el("span", { className: "off", textContent: " 已停用" })), el("span", { className: "n" + (p.now ? "" : " none"), textContent: p.now ? fmt(p.now.price) : "未设置成本" })),
       el("div", { className: "sub" }, el("span", { textContent: p.name }), el("span", { textContent: p.now ? (p.now.date ? `自 ${p.now.date} 起` : "一直适用") : "" })),
@@ -186,7 +192,9 @@ async function saveCost(p, value, date) {
 /* ---- tabs and start ---- */
 const tab = (c) => { if (!data) return; $("report").hidden = c; $("cost").hidden = !c; $("tabReport").ariaSelected = String(!c); $("tabCost").ariaSelected = String(c); scrollTo(0, 0); };
 $("tabReport").onclick = () => tab(false); $("tabCost").onclick = () => tab(true); $("toCost").onclick = () => tab(true);
-$("period").onchange = $("scope").onchange = $("from").onchange = $("to").onchange = draw;
+$("from").onchange = $("to").onchange = draw;
+$("period").onclick = (e) => { const b = e.target.closest("button[data-p]"); if (b) { period = b.dataset.p; draw(); } };
+$("scope").onclick = (e) => { const b = e.target.closest("button[data-s]"); if (b) { scope = b.dataset.s; draw(); } };
 $("views").onclick = (e) => { const b = e.target.closest("button[data-v]"); if (b) { view = b.dataset.v; draw(); } };
 $("export").onclick = exportCsv; $("costFind").oninput = drawCost;
 $("reload").onclick = () => run("reportStatus", async () => { await data.load(); draw(); drawCost(); say("reportStatus", "已更新到最新数据。", "ok"); });
