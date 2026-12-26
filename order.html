@@ -1,4 +1,56 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>MicrooStep · 快速开单</title>  <script type="module" crossorigin src="./assets/order-D8s-F6sr.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/sdk-8aVNvV_4.js">
-  <link rel="stylesheet" crossorigin href="./assets/order-DkghRtZz.css">
-</head><body><main><header><b>MicrooStep · VIETNAM</b><h1>Tạo đơn hàng | 快速开单</h1><span class="version">v2.1</span><p>从已审核阶梯价表取价；仅主动点击保存后创建草稿。</p><div id="mode" role="status">等待飞书连接</div></header><section><h2>01 · Khách hàng | 客户信息</h2><button id="pickCustomer" disabled>选择客户 / Chọn khách</button><strong id="customer">未选择</strong><div class="grid"><label>收货地址 / Địa chỉ<input id="address" autocomplete="off"></label><label>联系电话 / Điện thoại<input id="phone" autocomplete="off"></label><label>销售日期 / Ngày bán<input id="saleDate" type="date"></label></div></section><section><div class="row"><h2>02 · Sản phẩm | 商品明细</h2><button id="addProduct" disabled>＋ 多选商品</button></div><p>商品从商品表选择。零售外，必须有一个控制器型号达到门槛才可用对应批发档位；配件不能凑控制器数量。</p><div id="lines"></div><div class="row"><label>价格档位 / Mức giá<select id="tier"><option value="">自动选择可用档位</option></select></label><button id="reload" disabled>刷新已审核价格</button></div><p id="tierStatus" role="status"></p></section><section><h2>03 · Thanh toán | 金额</h2><div class="grid"><label>运费 / Phí giao hàng (VND)<input id="shipping" type="number" min="0" step="1" value="0"></label><label>折扣 / Chiết khấu (VND)<input id="discount" type="number" min="0" step="1" value="0"></label><label>税额 / Thuế (VND)<input id="tax" type="number" min="0" step="1" value="0"></label></div><div class="total"><span>商品金额<br><b id="subtotal">—</b></span><span>应收合计 / Tổng cộng (VND)<br><b id="total">—</b></span></div><label>备注 / Ghi chú<textarea id="note" rows="3"></textarea></label></section><section><button class="primary" id="save" disabled>保存草稿 / Lưu bản nháp</button> <span id="saveStatus" role="status"></span><button id="newOrder" hidden>新建下一单 / Đơn mới</button><button id="recheck" hidden>核对上次提交</button><p>只写订单草稿和相关明细，不收款、不扣减库存、不自动发货。保存后请在订单主表确认。</p></section><div id="confirmOverlay" class="confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden><div class="confirm-panel"><h2 id="confirmTitle">确认保存草稿</h2><div id="confirmContent"></div><p class="confirm-warning" id="confirmWarning"></p><div class="row"><button id="confirmCancel">取消 / Hủy</button><button id="confirmAccept" class="confirm-primary">确认保存草稿 / Xác nhận</button></div></div></div><footer><a href="./?v=3" target="_blank" rel="noopener">PI 导出服务（需从订单主表插件使用）</a></footer></main></body></html>
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>MicrooStep · 快速开单</title>
+<link rel="stylesheet" href="./assets/order-v3.css"><script type="module" src="./assets/order-v3.js"></script></head>
+<body>
+<nav role="tablist"><button id="tabOrder" role="tab" aria-selected="true" aria-controls="order">开单 Tạo đơn</button><button id="tabProduct" role="tab" aria-selected="false" aria-controls="product">新建商品 Thêm hàng</button></nav>
+<p id="mode" role="status">正在连接飞书…</p>
+<main id="order" role="tabpanel">
+  <section>
+    <div class="field combo"><label for="customer">客户 Khách hàng</label><input id="customer" autocomplete="off" placeholder="输入名称、编号或电话" role="combobox" aria-expanded="false" aria-controls="customerList"><ul id="customerList" role="listbox" hidden></ul></div>
+    <div class="grid">
+      <label>销售日期 Ngày bán<input id="saleDate" type="date"></label>
+      <label>联系电话 Điện thoại<input id="phone" autocomplete="off"></label>
+      <label class="wide">送货地址 Địa chỉ<input id="address" autocomplete="off"></label>
+    </div>
+  </section>
+  <section>
+    <div class="row"><h2>商品 Sản phẩm</h2><button id="pick" class="blue">＋ 选商品</button></div>
+    <div id="lines"></div>
+    <div id="tools" class="row" hidden><label class="inline">整单价格<select id="allTier"></select></label><button id="reload" class="plain">刷新价格</button></div>
+  </section>
+  <section>
+    <div class="grid three">
+      <label>运费 Phí giao<input id="shipping" inputmode="numeric" placeholder="0"></label>
+      <label>折扣 Chiết khấu<input id="discount" inputmode="numeric" placeholder="0"></label>
+      <label>税额 Thuế<input id="tax" inputmode="numeric" placeholder="0"></label>
+    </div>
+    <details><summary>备注和预计日期 Ghi chú</summary>
+      <div class="grid"><label>预计收款 Ngày thu<input id="payDate" type="date"></label><label>预计发货 Ngày giao<input id="shipDate" type="date"></label></div>
+      <label>备注 Ghi chú<textarea id="note" rows="2"></textarea></label>
+    </details>
+  </section>
+  <div class="bar"><p id="orderStatus" class="status" role="status"></p><div class="sum"><span>应收 Tổng cộng</span><b id="total">0</b></div>
+    <button id="recheck" hidden>核对上次</button><button id="next" class="blue" hidden>开下一单</button>
+    <button id="draft">存草稿</button><button id="submit" class="blue">保存送审</button></div>
+</main>
+<main id="product" role="tabpanel" hidden>
+  <section>
+    <div class="grid">
+      <label class="wide">商品名称 Tên hàng<input id="pName" autocomplete="off" placeholder="例：Bộ điều khiển"></label>
+      <div class="field">类别 Loại<div id="pCategory" class="chips two" role="group" aria-label="类别"><button type="button" data-v="控制器" aria-pressed="false">控制器</button><button type="button" data-v="配件" aria-pressed="false">配件</button></div></div>
+      <label>单位 Đơn vị<input id="pUnit" value="台" autocomplete="off"></label>
+      <label>价格生效日期<input id="pDate" type="date"></label>
+    </div>
+  </section>
+  <section><div class="row"><h2>规格与价格 Quy cách</h2><button id="addSpec" class="blue">＋ 加规格</button></div><div id="specs"></div></section>
+  <p class="hint">新价格和期初库存会存为「待审核」。在表里改成「已审核」后，开单才能选、库存才会计入。</p>
+  <div class="bar"><p id="productStatus" class="status" role="status"></p><button id="clearProduct" class="plain">清空</button><button id="saveProduct" class="blue">保存商品</button></div>
+</main>
+<div id="sheet" class="overlay" role="dialog" aria-modal="true" aria-label="选择商品规格" hidden><div class="panel">
+  <div class="row"><h2>选择规格 Chọn quy cách</h2><button id="sheetClose" class="plain" aria-label="关闭">✕</button></div>
+  <input id="find" placeholder="搜索型号或名称" autocomplete="off"><div id="chips" class="chips"></div><div id="options"></div>
+  <div class="bar"><span id="picked">已选 0</span><button id="sheetOk" class="blue">确定 Xong</button></div></div></div>
+<div id="ask" class="overlay" role="dialog" aria-modal="true" aria-labelledby="askTitle" hidden><div class="panel small"><h2 id="askTitle"></h2><p id="askText"></p><div class="row end"><button id="askNo">返回修改</button><button id="askYes" class="blue">确定</button></div></div></div>
+</body></html>
